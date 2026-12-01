@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EHMS Demo Mockup (BA Assignment)</title>
+<style>
+:root{--g:#006a4e;--gd:#004734;--r:#d9263e;--sea:#0b7fab;--sand:#f6f1e4;--ink:#17241f;--mut:#5d6b66;--line:#d9e0dc}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Noto Sans Bengali",sans-serif;background:var(--sand);color:var(--ink);font-size:14px}
+.demo{background:#ffd75e;text-align:center;padding:5px 10px;font-weight:700;font-size:12px}
+header{background:var(--gd);color:#fff;display:flex;gap:12px;align-items:center;padding:10px 16px;flex-wrap:wrap}
+header b{font-size:17px}header small{display:block;opacity:.8}
+header .sp{flex:1}
+nav{display:flex;gap:4px;overflow-x:auto;background:#fff;border-bottom:3px solid var(--g);padding:8px 12px}
+nav button{white-space:nowrap;background:#eef4f1;color:var(--ink)}
+nav button.on{background:var(--g);color:#fff}
+.track{display:flex;gap:3px;padding:8px 16px 0;flex-wrap:wrap}
+.track span{flex:1;min-width:90px;font-size:11px;border-top:5px solid #cfd8d3;padding-top:3px;color:var(--mut)}
+.track span.d{border-color:var(--g);color:var(--ink);font-weight:600}
+.wrap{display:flex;gap:14px;padding:14px 16px;align-items:flex-start}
+main{flex:1;min-width:0}
+aside[hidden]{display:none!important}aside{width:290px;background:#fffbe9;border:1px dashed #b89b2e;border-radius:10px;padding:12px;font-size:13px}
+aside h4{margin:10px 0 3px}aside ul{margin:0;padding-left:17px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+h2{margin:0 0 4px;color:var(--gd)}h3{margin:0 0 8px}
+.role{display:inline-block;background:#e3f1f6;color:var(--sea);border-radius:20px;padding:2px 10px;font-weight:700;font-size:12px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+label{display:block;font-size:12px;color:var(--mut)}
+input,select,textarea{width:100%;padding:7px;border:1px solid var(--line);border-radius:6px;font:inherit}
+input[type=checkbox],input[type=radio]{width:auto}
+input[readonly]{background:#f3f5f4}
+button{border:0;border-radius:6px;padding:8px 13px;background:var(--g);color:#fff;cursor:pointer;font:inherit}
+button.alt{background:#e7ece9;color:var(--ink)}button.red{background:var(--r)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid var(--line);padding:7px;text-align:left}
+th{background:#eef4f1}
+.ok{color:var(--g);font-weight:700}.bad{color:var(--r);font-weight:700}
+.note{border-left:4px solid var(--sea);background:#edf7fa;padding:8px 10px;border-radius:4px;margin:8px 0}
+.warn{border-color:var(--r);background:#fdeef0}
+.hero{position:relative;border-radius:10px;overflow:hidden;margin-bottom:12px;color:#fff}
+.hero svg{display:block;width:100%;height:190px}
+.hero div{position:absolute;left:18px;top:18px;text-shadow:0 1px 4px #0008;max-width:75%}
+.hero h1{margin:0;font-size:24px}
+.stat{font-size:22px;font-weight:700;color:var(--g)}
+.cert{border:8px double var(--g);padding:20px;text-align:center;background:#fff;position:relative;overflow:hidden}
+.cert:after{content:"SAMPLE · NOT VALID";position:absolute;top:44%;left:0;right:0;font-size:34px;color:#d9263e33;transform:rotate(-18deg);font-weight:800;pointer-events:none}
+.bar{height:14px;background:var(--g);border-radius:3px}
+#modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:16px}
+#modal .card{width:100%;max-width:360px}
+@media(max-width:850px){.wrap{flex-direction:column}main,aside{width:100%}}
+@media print{header,nav,aside,.track,.row{display:none}}
+</style>
+</head>
+<body>
+<header>
+ <div><b id="ttl"></b><small id="sub"></small></div><div class="sp"></div>
+ <button class="alt" onclick="S.bn=!S.bn;render()" id="lang"></button>
+ <button class="red" onclick="reset()">Restart demo</button>
+</header>
+<nav id="nav"></nav>
+<div class="track" id="track"></div>
+<div class="wrap"><main id="main"></main><aside id="side" hidden></aside></div>
+<div id="modal"></div>
+<script>
+const SCREENS=["1. Portal & Eligibility","2. Application","3. Fee & Payment","4. Application Desk","5. Inspection","6. File Note & Approval","7. Certificates","8. Revenue & Reports"];
+const STAGES=["Eligibility","Application","Paid & submitted","DC registration","MoCAT scrutiny","Inspection","Licence issued"];
+const LEVELS=["Dealing Assistant","Assistant Secretary","Deputy Secretary","Joint Secretary"];
+const fresh=()=>({scr:0,stage:0,user:false,bn:false,notes:false,type:"Hotel",star:3,rooms:40,fire:true,parking:true,food:true,elig:null,nid:false,trade:false,noc:false,docs:{},returned:null,missing:false,rejected:null,method:"Payment gateway",visit:null,checks:{},level:0,notesLog:[],tab:"queue",
+ tpl:[["Trade Licence copy",true],["Ownership / rent deed",true],["Fire safety certificate",true],["Environment clearance",true],["TIN and VAT certificates",true],["Staff medical certificates",false]]});
+let S=fresh();
+const $=id=>document.getElementById(id);
+const tk=n=>"BDT "+n.toLocaleString("en-IN");
+const FEES=()=>[["Registration fee (DC)",10000],["Licence fee ("+S.star+"-star)",S.star*10000],["VAT 15% (assumed)",(10000+S.star*10000)*.15]];
+const total=()=>FEES().reduce((a,f)=>a+f[1],0);
+function go(i){S.scr=i;render();scrollTo(0,0)}
+function reset(){S=fresh();render()}
+function set(k,v){S[k]=v;render()}
+function need(min,text){
+ if(S.rejected)return `<div class="card note warn"><b>Application rejected:</b> ${S.rejected}<div class="row"><button onclick="reset()">Start again</button></div></div>`;
+ if(S.stage>=min)return "";
+ return `<div class="card note"><b>Waiting:</b> ${text}<div class="row"><button class="alt" onclick="jump(${min})">Demo shortcut: complete earlier steps</button></div></div>`;
+}
+function jump(n){S.user=true;S.elig=true;S.nid=S.trade=S.noc=true;S.tpl.forEach(t=>S.docs[t[0]]=true);S.stage=n;S.returned=null;if(n>=5&&!S.visit)S.visit="2026-12-10";render()}
+
+/* ---------- 1 ---------- */
+function s1(){
+ const types=["Hotel","Motel","Resort","Restaurant"];
+ let res="";
+ if(S.elig!==null){
+  if(S.type=="Restaurant") res=`<div class="note">Restaurant route: registration <b>and</b> licence are handled by the DC Office. This demo follows the hotel route, so choose Hotel to continue.</div>`;
+  else if(S.elig) res=`<div class="note"><b class="ok">Eligible to apply for ${S.star}-star.</b> ${S.star>=3?"A MoCAT NOC is required before registration. Keep the NOC number ready.":"No NOC needed."}<div class="row"><button onclick="${S.user?"startApp()":"login()"}">${S.user?"Start application":"Sign in / Sign up to apply"}</button></div></div>`;
+  else res=`<div class="note warn"><b class="bad">Not yet eligible for ${S.star}-star.</b> Gaps: ${gaps().join(", ")}.</div>`;
+ }
+ return `<div class="hero"><svg viewBox="0 0 800 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+ <rect width="800" height="190" fill="#0b7fab"/><circle cx="650" cy="70" r="38" fill="#d9263e"/>
+ <path d="M0 120Q100 70 220 118T460 110T800 105V190H0Z" fill="#006a4e"/>
+ <path d="M0 145q50-18 100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0v45H0Z" fill="#075f82"/>
+ <path d="M470 150h100l-18 18h-64Z" fill="#3b2417"/><path d="M515 150v-55l40 48Z" fill="#f6f1e4"/></svg>
+ <div><h1>${S.bn?"বাংলাদেশে স্বাগতম":"Discover and register Bangladesh's hospitality"}</h1><p>${S.bn?"হোটেল, মোটেল, রিসোর্ট ও রেস্তোরাঁর অনলাইন নিবন্ধন":"Online registration, licensing and verification for hotels, motels, resorts and restaurants"}</p></div></div>
+ <div class="card"><h3>${S.bn?"যোগ্যতা যাচাই":"Check your eligibility before applying"}</h3>
+ <div class="grid">
+ <label>Establishment type<select onchange="S.type=this.value;S.elig=null;render()">${types.map(t=>`<option ${t==S.type?"selected":""}>${t}</option>`).join("")}</select></label>
+ <label>Target star rating<select onchange="S.star=+this.value;S.elig=null;render()">${[1,2,3,4,5].map(n=>`<option value="${n}" ${n==S.star?"selected":""}>${n} star</option>`).join("")}</select></label>
+ <label>Number of rooms<input type="number" min="1" value="${S.rooms}" onchange="S.rooms=+this.value;S.elig=null;render()"></label></div>
+ <div class="row">${[["fire","Fire safety certificate"],["parking","Parking"],["food","In-house restaurant"]].map(c=>`<label><input type="checkbox" ${S[c[0]]?"checked":""} onchange="S.${c[0]}=this.checked;S.elig=null;render()"> ${c[1]}</label>`).join("")}</div>
+ <div class="row"><button onclick="S.elig=gaps().length==0;render()">Check eligibility</button><small>Criteria are illustrative.</small></div>${res}</div>
+ <div class="card"><h3>Government-approved establishments (sample)</h3><input placeholder="Search by name or district" oninput="filter(this.value)">
+ <div class="scroll"><table id="dir"><tr><th>Name</th><th>District</th><th>Category</th><th>Licence</th></tr>
+ <tr><td>Padma View Demo Hotel</td><td>Rajshahi</td><td>3 star</td><td class="ok">Valid</td></tr>
+ <tr><td>Tea Garden Demo Resort</td><td>Moulvibazar</td><td>4 star</td><td class="ok">Valid</td></tr>
+ <tr><td>Mangrove Demo Motel</td><td>Khulna</td><td>2 star</td><td class="bad">Expired</td></tr></table></div></div>`;
+}
+function gaps(){const g=[],min=[0,10,15,30,50,80][S.star];if(S.rooms<min)g.push(`at least ${min} rooms`);if(!S.fire)g.push("fire safety certificate");if(S.star>=3&&!S.parking)g.push("parking");if(S.star>=3&&!S.food)g.push("in-house restaurant");return g}
+function filter(q){[...$("dir").rows].slice(1).forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q.toLowerCase())?"":"none")}
+function login(){const m=$("modal");m.style.display="flex";m.innerHTML=`<div class="card"><h3>Applicant sign in (simulated)</h3><p>No real credentials are collected.</p>
+ <label>Demo mobile<input readonly value="01XXX-DEMO"></label><label>Demo OTP<input readonly value="123456"></label>
+ <div class="row"><label><input type="checkbox" id="cap"> I am not a robot (captcha placeholder)</label></div>
+ <div class="row"><button onclick="if($('cap').checked){S.user=true;$('modal').style.display='none';startApp()}else alert('Tick the captcha box first.')">Continue as demo applicant</button><button class="alt" onclick="$('modal').style.display='none'">Cancel</button></div></div>`}
+function startApp(){S.stage=Math.max(S.stage,1);go(1)}
+
+/* ---------- 2 ---------- */
+function verify(k){S[k]=true;render()}
+function ready(){return S.nid&&S.trade&&(S.star<3||S.noc)&&S.tpl.every(t=>!t[1]||S.docs[t[0]])}
+function s2(){
+ const w=need(1,"check eligibility and sign in on Screen 1.");if(w)return w;
+ const lock=S.stage>=3;
+ const v=(k,l,val)=>`<label>${l}<input readonly value="${val}"></label><div class="row">${S[k]?'<span class="ok">✔ Verified (simulated API)</span>':`<button onclick="verify('${k}')">Verify</button>`}</div>`;
+ return `${S.returned?`<div class="note warn"><b>Returned by officer:</b> ${S.returned}<div class="row"><button onclick="S.returned=null;S.missing=true;render()">Upload missing document and resubmit</button></div></div>`:""}
+ ${S.missing?'<div class="note">Missing information was resubmitted. The officer can now review it.</div>':""}
+ <div class="card"><h3>Establishment details</h3><div class="grid">
+ <label>Name<input readonly value="Surma Breeze Demo Hotel"></label><label>District<input readonly value="Cox's Bazar"></label><label>Category<input readonly value="${S.type}, ${S.star} star"></label><label>Rooms<input readonly value="${S.rooms}"></label></div></div>
+ <div class="card"><h3>Verification with government systems</h3><div class="grid">
+ <div>${v("nid","Owner NID","DEMO-NID-0001")}</div><div>${v("trade","Trade Licence","DEMO-TL-2026")}</div>${S.star>=3?`<div><label>MoCAT NOC<input readonly value="${S.noc?"DEMO-NOC-017":X.noc==1?"Applied, awaiting MoCAT":"Not applied"}"></label><div class="row">${S.noc?'<span class="ok">✔ NOC issued</span>':X.noc==1?'<button class="alt" onclick="go(3)">Open officer desk</button>':`<button onclick="addReq('NOC (3–5 star)')">Apply for NOC</button>`}</div></div>`:""}</div></div>
+ <div class="card"><h3>Documents (list is set by the admin form template)</h3><table>${S.tpl.map((t,i)=>`<tr><td>${t[0]} ${t[1]?'<b class="bad">*</b>':"(optional)"}</td><td>${S.docs[t[0]]?'<span class="ok">✔ sample.pdf</span>':`<button class="alt" onclick="S.docs[S.tpl[${i}][0]]=true;render()">Attach sample</button>`}</td></tr>`).join("")}</table>
+ <div class="row">${lock?'<span class="ok">Submitted. Tracking ID: EHMS-DEMO-0042</span>':`<button ${ready()?"":"disabled"} onclick="S.stage=Math.max(S.stage,2);go(2)">Continue to payment</button><button class="alt" onclick="S.tpl.forEach(t=>S.docs[t[0]]=true);S.nid=S.trade=S.noc=true;X.noc=2;render()">Demo: fill all</button>`}</div></div>`;
+}
+/* ---------- 3 ---------- */
+function s3(){
+ const w=need(2,"complete verification and documents on Screen 2.");if(w)return w;
+ return `<div class="card"><h3>Fee invoice INV-DEMO-0042</h3><table>${FEES().map(f=>`<tr><td>${f[0]}</td><td>${tk(f[1])}</td></tr>`).join("")}<tr><th>Total</th><th>${tk(total())}</th></tr></table>
+ <div class="row">${["Payment gateway","Treasury Challan"].map(m=>`<label><input type="radio" name="m" ${S.method==m?"checked":""} onclick="set('method','${m}')"> ${m}</label>`).join("")}</div>
+ ${S.stage>=3?`<div class="note"><b class="ok">Payment confirmed</b> via ${S.method}. Application submitted. SMS and email sent (simulated).</div>
+ <div class="row"><button onclick="go(3)">Next: officer desk</button></div>`:`<div class="row"><button onclick="S.stage=3;render()">Simulate successful payment</button><button class="alt" onclick="alert('Payment failed. The application stays as a saved draft and is not sent to any officer.')">Simulate failure</button></div>`}</div>`;
+}
+/* ---------- 4 ---------- */
+function ret(){const t=prompt("What is missing or wrong?","Fire safety certificate is unclear");if(t){S.returned=t;S.missing=false;render()}}
+function rej(){const t=prompt("Reason for rejection (required)");if(t){S.rejected=t.replace(/[<>&]/g,"");render()}}
+function s4(){
+ const tabs=[["queue","Applications"],["tpl","Form template"],["access","Users & access"]];
+ let h=`<div class="row" style="margin:0 0 10px">${tabs.map(t=>`<button class="${S.tab==t[0]?"":"alt"}" onclick="set('tab','${t[0]}')">${t[1]}</button>`).join("")}</div>`;
+ if(S.tab=="tpl")return h+`<div class="card"><h3>Hotel licence form (Admin)</h3><p>Changes here update the document list on Screen 2.</p><table>${S.tpl.map((t,i)=>`<tr><td>${t[0]}</td><td><label><input type="checkbox" ${t[1]?"checked":""} onchange="S.tpl[${i}][1]=this.checked;render()"> Required</label></td></tr>`).join("")}</table></div>`;
+ if(S.tab=="access")return h+`<div class="card scroll"><h3>Role-based access (proposed)</h3><table><tr><th>Role</th><th>Apply</th><th>Verify</th><th>Inspect</th><th>Approve</th><th>Reports</th><th>Configure</th></tr>${[["Applicant","✔","","","","",""],["DC Office","","✔","","✔","✔",""],["MoCAT officer","","✔","","✔","✔",""],["Inspector","","","✔","","",""],["System admin","","","","","✔","✔"]].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>`;
+ const w=need(3,"the applicant has to pay and submit first (Screen 3).");
+ const st=S.returned?"Returned to applicant":STAGES[Math.min(S.stage,6)];
+ h+=`<div class="card scroll"><h3>Work queue</h3><table><tr><th>ID</th><th>Type</th><th>Establishment</th><th>Status</th></tr>
+ <tr><td><b>EHMS-DEMO-0042</b></td><td>New registration + licence</td><td>Surma Breeze Demo Hotel</td><td>${S.stage<3?"Not submitted":st}</td></tr>
+ <tr><td>EHMS-DEMO-0039</td><td>Renewal (late fee applies)</td><td>Mangrove Demo Motel</td><td>Pending</td></tr>
+ <tr><td>EHMS-DEMO-0037</td><td>Duplicate certificate</td><td>Padma View Demo Hotel</td><td>Pending</td></tr>
+ <tr><td>EHMS-DEMO-0035</td><td>Name change</td><td>Tea Garden Demo Resort</td><td>Pending</td></tr></table></div>`;
+ if(w)return h+w;
+ const done=S.stage>=5;
+ return h+`<div class="card"><h3>Review EHMS-DEMO-0042</h3><p>NID ✔ · Trade Licence ✔ ${S.star>=3?"· NOC ✔ ":""}· Payment ${tk(total())} ✔</p>
+ ${S.returned?`<div class="note warn">Waiting for the applicant: ${S.returned}<div class="row"><button class="alt" onclick="go(1)">Switch to applicant</button></div></div>`:
+ done?'<div class="note">Scrutiny complete. Sent for inspection.</div>':`<div class="row">
+ ${S.stage==3?'<button onclick="S.stage=4;render()">DC Office: approve registration</button>':'<span class="ok">✔ Registered by DC Office</span><button onclick="S.stage=5;go(4)">MoCAT: accept and send to inspection</button>'}
+ <button class="alt" onclick="ret()">Return for missing info</button><button class="red" onclick="rej()">Reject</button></div>`}</div>`;
+}
+/* ---------- 5 ---------- */
+const CHK=["Room count and size match the application","Fire exits and extinguishers working","Kitchen hygiene acceptable","Parking and reception meet star criteria"];
+function s5(){
+ const w=need(5,"MoCAT scrutiny must be completed on Screen 4.");if(w)return w;
+ const done=S.stage>=6, all=CHK.every((c,i)=>S.checks[i]);
+ return `<div class="card"><h3>Schedule visit</h3><div class="grid"><label>Visit date<input type="date" min="2026-12-01" value="${S.visit||""}" ${done?"disabled":""} onchange="set('visit',this.value)"></label><label>Inspection team<input readonly value="Demo Team A (2 officers)"></label></div>${S.visit?'<p class="ok">✔ Applicant notified of the visit (simulated)</p>':""}</div>
+ <div class="card"><h3>Site inspection report</h3>${CHK.map((c,i)=>`<p><label><input type="checkbox" ${done||S.checks[i]?"checked":""} ${done?"disabled":""} onchange="S.checks[${i}]=this.checked;render()"> ${c}</label></p>`).join("")}
+ <label>Remarks<textarea rows="2">Premises observed as described (sample).</textarea></label>
+ <div class="row">${done?'<span class="ok">Report submitted</span><button onclick="go(5)">Next: approval</button>':`<button ${S.visit&&all?"":"disabled"} onclick="S.stage=6;go(5)">Submit report</button><button class="red" onclick="rej()">Report failed inspection</button><small>Needs a visit date and all checks passed.</small>`}</div></div>`;
+}
+/* ---------- 6 ---------- */
+function approve(){S.notesLog.push(LEVELS[S.level]+": "+($("fn").value.replace(/[<>&]/g,"")||"Recommended."));S.level++;if(S.level==LEVELS.length)S.stage=7;render()}
+function s6(){
+ const w=need(6,"the inspection report must be submitted on Screen 5.");if(w)return w;
+ const fin=S.stage>=7;
+ return `<div class="card"><h3>File note: EHMS-DEMO-0042</h3><p>Summary generated from the case: verified, paid, registered and inspected.</p>
+ <table><tr><th>Level</th><th>Status</th></tr>${LEVELS.map((l,i)=>`<tr><td>${l}</td><td>${fin||i<S.level?'<span class="ok">✔ Approved</span>':i==S.level?"<b>Pending now</b>":"Waiting"}</td></tr>`).join("")}</table>
+ ${S.notesLog.map(n=>`<div class="note">${n}</div>`).join("")}
+ ${fin?'<div class="row"><span class="ok">Final approval complete. Licence generated.</span><button onclick="go(6)">View certificates</button></div>':`<label>Note by ${LEVELS[S.level]}<textarea id="fn" rows="2" placeholder="Recommended for approval"></textarea></label><div class="row"><button onclick="approve()">Approve and forward</button><button class="alt" onclick="S.level=Math.max(0,S.level-1);render()">Send back one level</button><button class="red" onclick="rej()">Reject</button></div>`}</div>`;
+}
+/* ---------- 7 ---------- */
+function qr(){let s="",x=7;for(let i=0;i<121;i++){x=(x*37+11)%101;if(x%2)s+=`<rect x="${i%11}" y="${i/11|0}" width="1" height="1"/>`}return `<svg viewBox="0 0 11 11" width="90" height="90" aria-label="sample QR">${s}</svg>`}
+function s7(){
+ const w=need(7,"all approval levels must be completed on Screen 6.");if(w)return w;
+ return `<div class="cert"><h2>Sample Hotel Licence</h2><p>This demo certifies that</p><h3>Surma Breeze Demo Hotel, Cox's Bazar</h3><p>is licensed as a <b>${S.star}-star ${S.type}</b></p><p>Licence no: DEMO-LIC-0042 · Valid: sample period</p>${qr()}<p><small>Decorative QR, not scannable</small></p></div>
+ <div class="row"><button onclick="print()">Print / save PDF</button><button class="alt" onclick="alert('Simulated: e-licence sent by email and SMS.')">Send by email/SMS</button></div>
+ <div class="card" style="margin-top:12px"><h3>Documents in the applicant account</h3><table>${(S.star>=3?[["NOC","DEMO-NOC-017"]]:[]).concat([["Registration certificate","DEMO-REG-0042"],["Approval order","DEMO-ORD-0042"],["Licence","DEMO-LIC-0042"]]).map(d=>`<tr><td>${d[0]}</td><td>${d[1]}</td><td class="ok">Issued</td></tr>`).join("")}</table></div>
+ <div class="card"><h3>Public verification (what a QR scan would show)</h3><div class="grid"><input id="lq" value="DEMO-LIC-0042"><button onclick="$('vr').innerHTML=$('lq').value.trim()=='DEMO-LIC-0042'?'<p class=ok>✔ Valid licence: Surma Breeze Demo Hotel</p>':'<p class=bad>No matching licence found</p>'">Verify</button></div><div id="vr"></div></div>`;
+}
+/* ---------- 8 ---------- */
+const REV={Monthly:[["Sep",12,8],["Oct",15,9],["Nov",18,11]],"Half-yearly":[["Jan–Jun",70,48],["Jul–Dec*",82,55]],Yearly:[["2024",120,85],["2025",141,99],["2026*",152,103]]};
+let per="Monthly";
+function csv(){const t="Period,Registration (BDT lakh),Renewal (BDT lakh)\n"+REV[per].map(r=>r.join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv"}));a.download="demo_revenue.csv";a.click()}
+function s8(){
+ const rows=REV[per],max=Math.max(...rows.map(r=>r[1]+r[2]));
+ return `<div class="grid">${[["Applications",S.stage>=3?129:128],["Licences issued",S.stage>=7?87:86],["Pending inspection",S.stage==5?15:14],["Expiring in 60 days",9]].map(k=>`<div class="card"><div class="stat">${k[1]}</div>${k[0]}</div>`).join("")}</div>
+ <div class="card"><h3>Government revenue (sample, BDT lakh)</h3><div class="row">${Object.keys(REV).map(p=>`<button class="${p==per?"":"alt"}" onclick="per='${p}';render()">${p}</button>`).join("")}</div>
+ <table><tr><th>Period</th><th>Registration</th><th>Renewal</th><th style="width:45%">Total</th></tr>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td><div class="bar" style="width:${(r[1]+r[2])/max*85}%"></div>${r[1]+r[2]}</td></tr>`).join("")}</table><small>* period still in progress</small>
+ <div class="row"><button onclick="csv()">Export Excel (CSV)</button><button class="alt" onclick="print()">Export PDF</button></div></div>`;
+}
+/* ---------- BA notes: actor, ToR, rules, assumptions, questions ---------- */
+const N=[
+["Public / Applicant","1 Portal, 2 Eligibility, 3 Login and Sign Up","Eligibility is checked before applying, to reduce rejected files. Login is a pop-up step, not a separate screen.","Star criteria shown are illustrative.","Is the self-check advisory only, or does it block applying?"],
+["Applicant","9 Online Application, 10 Application, 11 Integration, 14 Registration","Mandatory documents and verifications must pass before payment. 3–5 star needs an NOC.","One submission covers registration and then licence. This is a proposed change from today's separate steps.","Does MoCAT accept a single combined application? What happens if an API is down?"],
+["Applicant","11 Integration, 17 Fee Management","No officer sees an application until payment is confirmed.","All fees and VAT are placeholders. Payment comes before scrutiny.","Actual fee schedule? Refund on rejection? Payment at each stage or once?"],
+["DC Office, MoCAT officer, Admin","4 User Management, 8 Form Template, 10 Application Management","DC registers first, then MoCAT scrutinises. Returned files keep the same tracking ID.","The NOC was already issued through its own application.","Service time limit for each step? Who handles appeals?"],
+["Inspector","18 Inspection Management","A report cannot be submitted without a visit date and checklist.","Any failed item stops approval.","Is re-inspection allowed? Who inspects restaurants? Is offline use needed?"],
+["Approving officers","19 Initiate / Approval File Note","Approval moves level by level, and every note is recorded.","Four levels (the ToR mentions 4–5+).","Exact hierarchy? Integrate with e-Nothi/D-Nothi or keep notes inside EHMS?"],
+["Applicant / Public","15 License Management, 26 Order/NOC/Certificate","Documents are generated only after final approval and are QR verifiable.","Validity period to be confirmed.","Digital signature requirement? Rules for expiry and renewal?"],
+["Ministry senior officials","24 Revenue Tracking, 25 Report Management","Monthly, half-yearly and yearly views.","Figures are fictional.","Which reports are mandatory? Reconcile with Challan data?"]];
+function render(){
+ $("ttl").textContent=S.bn?"ই-হোটেল ম্যানেজমেন্ট সিস্টেম":"E-Hotel Management System";
+ $("sub").textContent="Concept for Ministry of Civil Aviation and Tourism · Bangladesh";
+ $("lang").textContent=S.bn?"English":"বাংলা";
+ $("nav").innerHTML=SCREENS.map((s,i)=>`<button class="${i==S.scr?"on":""}" onclick="go(${i})">${s}</button>`).join("");
+ $("track").innerHTML=STAGES.map((s,i)=>`<span class="${S.stage>i?"d":""}">${s}</span>`).join("");
+ const n=N[S.scr];
+ $("main").innerHTML=`<h2>${SCREENS[S.scr]}</h2><span class="role">Viewing as: ${n[0]}</span>`+[s1,s2,s3,s4,s5,s6,s7,s8][S.scr]();
+ $("side").style.display=S.notes?"":"none";
+ $("side").innerHTML=`<b>Business Analyst notes</b><h4>Actor</h4>${n[0]}<h4>ToR features (SL)</h4>${n[1]}<h4>Business rule</h4>${n[2]}<h4>Assumption</h4>${n[3]}<h4>Ask the client</h4>${n[4]}`;
+}
+render();
+/* ===== final version: remaining ToR features ===== */
+const esc=t=>String(t).replace(/[<>&"']/g,"");
+const OFF=[["Officer A","Dealing Assistant"],["Officer B","Assistant Secretary"],["Officer C","Deputy Secretary"],["Officer D","Joint Secretary"],["Officer E","Additional Secretary"]];
+const freshX=()=>({noc:0,req:[],seq:50,final:null,scores:[4,4,4],team:"Demo Team A",hist:[],miss:"Fire safety certificate",notif:[],last:0,comp:[],fb:[],faq:[["How do I track my application?","Use the tracking ID on your dashboard."]],mig:[],tt:"Hotel",tpls:{Restaurant:["Trade Licence copy","Food safety certificate","Fire safety certificate"],Motel:["Trade Licence copy","Ownership / rent deed"],Resort:["Trade Licence copy","Environment clearance"]},chk:{nid:true,pay:true},org:"Private limited company",down:{},rl:"Ministry senior official",search:""});
+let X=freshX();
+while(LEVELS.length>4)LEVELS.pop();
+function note(t){X.notif.unshift(t+" (SMS, email and app alert simulated)")}
+const card=(t,b)=>`<div class="card scroll"><h3>${t}</h3>${b}</div>`;
+const fold=(t,b)=>`<details class="card scroll" data-k="${t}" ${OPEN[t]?"open":""} ontoggle="OPEN[this.dataset.k]=this.open"><summary><b>${t}</b></summary>${b}</details>`;
+const OPEN={};
+const table=(h,r)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${r.length?r.map(a=>`<tr>${a.map(c=>`<td>${c}</td>`).join("")}</tr>`).join(""):`<tr><td colspan="${h.length}">No records yet</td></tr>`}</table>`;
+const opts=(a,v)=>a.map(o=>`<option ${o==v?"selected":""}>${o}</option>`).join("");
+
+/* service requests: NOC, renewal, duplicate, name change, star, class, restaurant */
+const FLOW={
+"NOC (3–5 star)":[5000,["MoCAT: scrutinise NOC request","MoCAT: approve and issue NOC"]],
+"Renewal (with late fee)":[12000,["MoCAT: verify old licence and late fee","Inspector: confirm compliance","MoCAT: approve renewal"]],
+"Duplicate certificate":[1000,["MoCAT: verify records","MoCAT: issue duplicate"]],
+"Name change":[2000,["MoCAT: verify supporting documents","MoCAT: approve new name"]],
+"Star rating change":[8000,["Inspector: assess criteria","MoCAT: approve new star"]],
+"Restaurant class":[3000,["DC Office: verify class, type and cuisine","DC Office: approve class"]],
+"Restaurant registration and licence":[9000,["DC Office: approve registration","DC Office: scrutinise licence application","Inspector: submit visit report","DC Office: approve licence and class"]]};
+function addReq(t){if(!S.user){X.pend=t;login();return}const id="REQ-DEMO-"+(++X.seq);X.req.push({id,t,i:0,paid:false});if(t.startsWith("NOC"))X.noc=1;note(id+" "+t+" created");render()}
+function payReq(n){X.req[n].paid=true;note(X.req[n].id+" payment received, submitted");render()}
+function stepReq(n){const r=X.req[n],st=FLOW[r.t][1];r.i++;if(r.i==st.length){note(r.id+" approved, certificate issued");if(r.t.startsWith("NOC")){X.noc=2;S.noc=true}}else note(r.id+" moved to: "+st[r.i]);render()}
+const stat=r=>!r.paid?"Awaiting payment":r.i==FLOW[r.t][1].length?'<span class="ok">Approved</span>':FLOW[r.t][1][r.i];
+const reqApplicant=()=>table(["ID","Service","Fee","Status"],X.req.map((r,n)=>[r.id,r.t,tk(FLOW[r.t][0]),stat(r)+(r.paid?"":` <button onclick="payReq(${n})">Pay (simulated)</button>`)]));
+const reqOfficer=()=>table(["ID","Service","Next action"],X.req.map((r,n)=>[r.id,r.t,!r.paid?"Waiting for payment":r.i==FLOW[r.t][1].length?'<span class="ok">Closed</span>':`<button onclick="stepReq(${n})">${FLOW[r.t][1][r.i]}</button>`]));
+
+const B={s1,s2,s3,s4,s5,s6,s7,s8,render,reset,jump,approve,ret,login};
+reset=()=>{X=freshX();Object.keys(OPEN).forEach(k=>delete OPEN[k]);while(LEVELS.length>4)LEVELS.pop();B.reset()};
+jump=n=>{if(S.star>=3)X.noc=2;B.jump(n)};
+approve=()=>{const o=OFF[S.level],l=S.level;B.approve();S.notesLog[S.notesLog.length-1]+=` — ${o[0]}, ${new Date().toLocaleDateString("en-GB")}`;note("File approved at "+LEVELS[l]);render()};
+ret=()=>{S.returned="Please upload again: "+X.miss;delete S.docs[X.miss];S.missing=false;note("Missing information requested: "+X.miss);render()};
+
+const startMain=startApp;
+startApp=()=>{if(X.pend){const t=X.pend;X.pend=null;addReq(t);go(1)}else if(S.type=="Restaurant")go(1);else startMain()};
+/* 1 portal */
+s1=()=>B.s1()+(S.type=="Restaurant"?card("Restaurant journey (DC Office)",`<button onclick="addReq('Restaurant registration and licence');if(S.user)go(1)">Start restaurant application</button>`):"")
++fold("Licence categories, fees and guidelines",table(["Category","Authority","NOC","Sample fee"],[["Hotel / Motel / Resort, 1–2 star","DC registration, MoCAT licence","No","BDT 20,000–30,000"],["Hotel / Resort, 3–5 star","NOC, then DC and MoCAT","Yes","BDT 40,000–60,000"],["Restaurant","DC Office","No","BDT 9,000"]])+"<p>Guideline: check eligibility, sign up, apply, pay, attend inspection, download the e-licence.</p><p><b>e-Licence migration:</b> holders of a paper licence can request that it is added to EHMS.</p>")
++fold("Report a complaint about an establishment",`<div class="grid"><select id="ce">${opts(["Padma View Demo Hotel","Tea Garden Demo Resort","Mangrove Demo Motel"])}</select><input id="ct" placeholder="Describe the problem"><button onclick="if($('ct').value.trim()){X.comp.push({e:$('ce').value,t:esc($('ct').value),s:'Open'});note('Complaint received');render()}">Submit complaint</button></div>${X.comp.length?`<p class="ok">${X.comp.length} complaint(s) logged. Resolution is managed on the officer desk.</p>`:""}`)
++fold("Help: frequently asked questions",X.faq.map(f=>`<p><b>${f[0]}</b><br>${f[1]}</p>`).join(""))
++fold("AI assistant and virtual reality view (concept)",`<div class="row"><button class="alt" onclick="$('ai').textContent='Padma View Demo Hotel: 3 star, Rajshahi, licence valid. (Scripted sample answer)'">Ask: is Padma View licensed?</button></div><p id="ai"></p><div class="note">360° photo and video viewer placeholder</div>`);
+
+/* 2 applicant */
+s2=()=>{
+ const board=card("My dashboard",`<p>Main application: <b>${S.rejected?"Rejected":STAGES[Math.min(S.stage,6)]}</b> · Notifications: ${X.notif.length}</p>${reqApplicant()}`)
+ ;const profile=fold("My profile",`<div class="grid"><label>Name<input readonly value="Demo Applicant"></label><label>Mobile<input readonly value="01XXX-DEMO"></label><label>Email<input readonly value="applicant@example.com"></label><label>Language<select>${opts(["English","বাংলা"])}</select></label></div>`);
+ const other=fold("Other services: NOC, renewal, duplicate, name change, star or class",`<div class="row">${Object.keys(FLOW).map(k=>`<button class="alt" onclick="addReq('${k}')">${k}</button>`).join("")}</div>`);
+ const org=card("Organisation and ownership",`<div class="grid"><label>Ownership type<select onchange="X.org=this.value">${opts(["Sole proprietorship","Partnership","Private limited company"],X.org)}</select></label><label>Owner<input readonly value="Demo Owner"></label><label>Contact person<input readonly value="Demo Manager"></label><label>Address<input readonly value="Sample Road, Cox's Bazar"></label></div>`);
+ const dash=board+other+profile;
+ if(S.type=="Restaurant")return dash;
+ const m=B.s2().replace("S.returned=null;S.missing=true;render()","if(S.docs[X.miss]){S.returned=null;S.missing=true;note('Missing information resubmitted');render()}else alert('Attach the requested document first: '+X.miss)");return (S.stage<1||S.rejected?m:'<h3 class="formtitle">Application Form</h3>'+org+m)+dash};
+
+/* 3 payment tracking */
+s3=()=>B.s3()+card("Payment tracking",table(["Reference","Amount","Method","Status"],[...(S.stage>=2?[["INV-DEMO-0042",tk(total()),S.method,S.stage>=3?"Paid":"Unpaid"]]:[]),...X.req.map(r=>[r.id,tk(FLOW[r.t][0]),r.paid?"Payment gateway":"-",r.paid?"Paid":"Unpaid"])]));
+
+const pay3=s3;
+s3=()=>{let m=pay3();if(S.stage<2||S.rejected)return m;
+ if(S.method=="Treasury Challan"){
+  const box=S.stage>=3?(X.challan?`<p class="ok">Challan attached: ${X.challan}</p>`:""):`<div class="note"><b>Upload Challan copy</b> (PDF or image) <b class="bad">*</b><input type="file" accept=".pdf,image/*" onchange="if(this.files[0]){X.challan=esc(this.files[0].name);render()}">${X.challan?`<p class="ok">✔ ${X.challan}</p>`:""}<div class="row"><button class="alt" onclick="X.challan='sample_challan.pdf';render()">Use sample challan</button></div></div>`;
+  m=m.replace(/(Treasury Challan<\/label><\/div>)/,"$1"+box).replace('>Simulate successful payment',(X.challan?"":" disabled")+'>Submit challan and confirm payment').replace(/<button class="alt" onclick="alert\('Payment failed[\s\S]*?<\/button>/,"");
+ }
+ return m};
+/* 4 office and admin */
+const TABS=[["queue","Applications"],["tpl","Form templates"],["access","Users & access"],["comp","Complaint management"],["faqa","FAQ admin"]];
+s4=()=>{
+ const bar=`<div class="row" style="margin:0 0 10px">${TABS.map(t=>`<button class="${S.tab==t[0]?"":"alt"}" onclick="set('tab','${t[0]}')">${t[1]}</button>`).join("")}</div>`;
+ const T=S.tab;let b="";
+ if(T=="queue"){const old=B.s4().replace(/^<div class="row"[\s\S]*?<\/div>/,"").replace("Work queue","Applications pending");
+  const pick=S.stage==3||S.stage==4?card("Document to request if returning",`<select onchange="X.miss=this.value">${opts(S.tpl.map(t=>t[0]),X.miss)}</select>`):"";
+  const end=old.indexOf("</table></div>")+14;
+  return bar+old.slice(0,end)+pick+old.slice(end)+card("Service requests (NOC, renewal and others)",reqOfficer())}
+ if(T=="tpl"){const h=X.tt=="Hotel",list=h?S.tpl.map(t=>t[0]):X.tpls[X.tt];
+  b=card("Form template by licence type",`<select onchange="X.tt=this.value;render()">${opts(["Hotel","Motel","Resort","Restaurant"],X.tt)}</select>`+table(["Field / document","Rule"],list.map((n,i)=>[n,h?`<label><input type="checkbox" ${S.tpl[i][1]?"checked":""} onchange="S.tpl[${i}][1]=this.checked;render()"> Required</label>`:"Required"]))+`<div class="row"><input id="nf" placeholder="New field name" style="max-width:240px"><button onclick="const v=esc($('nf').value.trim());if(v){X.tt=='Hotel'?S.tpl.push([v,false]):X.tpls[X.tt].push(v);render()}">Add field</button></div><div class="row"><label><input type="checkbox" ${X.chk.nid?"checked":""} onchange="X.chk.nid=this.checked"> NID check required</label><label><input type="checkbox" ${X.chk.pay?"checked":""} onchange="X.chk.pay=this.checked"> Payment check required</label></div><small>Check settings are shown for design; the demo always enforces both.</small>`)}
+ if(T=="access")return bar+B.s4().replace(/^<div class="row"[\s\S]*?<\/div>/,"");
+ if(T=="comp")b=card("Complaint management",table(["Establishment","Complaint","Status"],X.comp.map((c,i)=>[c.e,c.t,c.s=="Resolved"?'<span class="ok">Resolved</span>':`${c.s} <button onclick="X.comp[${i}].s=X.comp[${i}].s=='Open'?'Under review':'Resolved';note('Complaint status updated');render()">${c.s=="Open"?"Assign":"Resolve"}</button>`])));
+ if(T=="faqa")b=card("Maintain FAQs",table(["Question","Answer",""],X.faq.map((f,i)=>[f[0],f[1],`<button class="alt" onclick="X.faq.splice(${i},1);render()">Remove</button>`]))+`<div class="grid"><input id="fq" placeholder="Question"><input id="fa" placeholder="Answer"><button onclick="const q=esc($('fq').value.trim()),a=esc($('fa').value.trim());if(q&&a){X.faq.push([q,a]);render()}">Add FAQ</button></div>`);
+ return bar+b};
+
+/* 5 visit and category */
+const CRIT=["Rooms and facilities","Service and staff","Safety and hygiene"];
+const rec=()=>{const a=X.scores.reduce((x,y)=>x+y,0)/3;return Math.max(1,Math.min(S.star,Math.round(a>=4?S.star:S.star-(4-a))))};
+s5=()=>{const m=B.s5();if(S.stage<5||S.rejected)return m;const d=S.stage>=6?"disabled":"";
+ const info=card("Application under inspection: EHMS-DEMO-0042",table(["Establishment","District","Applied category","Rooms"],[["Surma Breeze Demo Hotel","Cox's Bazar",`${S.type}, ${S.star} star`,S.rooms]]));
+ const plan=card(`Visit plan: ${S.type} inspection form`,`<div class="grid"><label>Assigned team<select ${d} onchange="X.team=this.value;X.hist.push('Team changed to '+this.value);render()">${opts(["Demo Team A","Demo Team B"],X.team)}</select></label></div><p>${S.visit?`Scheduled: ${S.visit}`:"Pick a date below. Change it later to reschedule."}</p>${table(["Visit history"],X.hist.map(h=>[h]))}`);
+ const star=card("Star category assessment",`<div class="grid">${CRIT.map((c,i)=>`<label>${c} (1–5)<select ${d} onchange="X.scores[${i}]=+this.value;render()">${opts([1,2,3,4,5],X.scores[i])}</select></label>`).join("")}</div><p>Applied: ${S.star} star · <b>Inspector recommends: ${rec()} star</b></p><small>Scoring rule is illustrative.</small>`);
+ const base=m.replace('value="Demo Team A (2 officers)"',`value="${X.team} (2 officers)"`),cut=base.indexOf('<div class="card"><h3>Site inspection report');
+ return info+plan+base.slice(0,cut)+star+base.slice(cut)};
+const finalStar=()=>X.final||rec();
+
+/* 6 */
+s6=()=>{const m=B.s6();if(S.stage<6||S.rejected)return m;
+ return card("Final star category",`<p>Applied ${S.star} star · recommended ${rec()} star</p><select ${S.stage>=7?"disabled":""} onchange="X.final=+this.value">${opts([1,2,3,4,5],finalStar())}</select> <small>Approver confirms or changes it.</small>`)
+ +card("Approval chain",table(["Level","Officer"],LEVELS.map((l,i)=>[l,OFF[i][0]])))+m};
+
+/* 7 */
+s7=()=>{let m=B.s7();
+ if(S.stage>=7&&!S.rejected){m=m.replace(`<b>${S.star}-star ${S.type}</b>`,`<b>${finalStar()}-star ${S.type}</b>`)+card("Rate this service",`<div class="row">${[1,2,3,4,5].map(n=>`<button class="alt" onclick="X.fb.push(${n});render()">${n} ★</button>`).join("")}</div>${X.fb.length?'<p class="ok">Thank you. Feedback recorded.</p>':""}`)}
+ const all=[["DEMO-LIC-0001","Padma View Demo Hotel","Valid"],["DEMO-LIC-0002","Tea Garden Demo Resort","Valid"],["DEMO-LIC-0003","Mangrove Demo Motel","Expired"],...(S.stage>=7?[["DEMO-LIC-0042","Surma Breeze Demo Hotel","Valid"]]:[]),...X.mig.filter(x=>x.ok).map(x=>[x.r,x.n,"Migrated"])];
+ return m
+ +fold("Admin: licence search",`<input placeholder="Search licence no. or name" oninput="[...$('ls').rows].slice(1).forEach(r=>r.style.display=r.textContent.toLowerCase().includes(this.value.toLowerCase())?'':'none')">`+table(["Licence","Name","Status"],all).replace("<table>",'<table id="ls">'))};
+
+/* 8 */
+function doc(){const t="<html><body><h2>Demo revenue report ("+per+", BDT lakh)</h2><table border=1><tr><th>Period</th><th>Registration</th><th>Renewal</th></tr>"+REV[per].map(r=>"<tr><td>"+r.join("</td><td>")+"</td></tr>").join("")+"</table></body></html>";const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+t],{type:"application/msword"}));a.download="demo_revenue.doc";a.click()}
+s8=()=>{const lv=X.rl;
+ const scope={"Ministry senior official":"National view","DC Office":"District view: Cox's Bazar (sample)","UNO Office":"Upazila view (sample)"}[lv];
+ let m=B.s8().replace('Export PDF</button>','Export PDF</button><button class="alt" onclick="doc()">Export Word</button>');
+ const avg=X.fb.length?(X.fb.reduce((a,b)=>a+b,0)/X.fb.length).toFixed(1):"-";
+ return card("Report user level",`<select onchange="X.rl=this.value;render()">${opts(["Ministry senior official","DC Office","UNO Office"],lv)}</select> <b>${scope}</b><br><small>Sample figures do not change by level.</small>`)+m
+ +card("Feedback analysis",`<p>Responses: ${X.fb.length} · Average rating: ${avg}</p>`)};
+
+/* header tools: notifications, mobile, coverage */
+function show(t,b){const m=$("modal");m.style.display="flex";m.innerHTML=`<div class="card" style="max-width:620px;max-height:85vh;overflow:auto"><h3>${t}</h3>${b}<div class="row"><button onclick="$('modal').style.display='none'">Close</button></div></div>`}
+function bell(){show("Notifications",table(["Message"],X.notif.map(n=>[n]))+`<div class="row"><button class="alt" onclick="note('Reminder: licence expires in 30 days. Please renew');render();bell()">Send expiry reminder</button></div>`)}
+function mobile(){show("Mobile app preview (Android and iOS)",`<div style="width:230px;margin:auto;border:9px solid #17241f;border-radius:28px;padding:12px;min-height:360px"><b>${S.bn?"আমার আবেদন":"My application"}</b><p>EHMS-DEMO-0042<br>${STAGES[Math.min(S.stage,6)]}</p><b>${S.bn?"বিজ্ঞপ্তি":"Alerts"}</b>${X.notif.slice(0,3).map(n=>`<div class="note">${n.split(" (")[0]}</div>`).join("")||"<p>-</p>"}</div>`)}
+login=()=>{B.login();$("modal").querySelector("h3").insertAdjacentHTML("afterend",`<div class="row"><button class="alt" onclick="$('su').style.display='block'">New user? Sign up</button></div><div id="su" style="display:none"><label>Name<input readonly value="Demo Applicant"></label><label>Email<input readonly value="applicant@example.com"></label></div>`)};
+render=()=>{
+ if(S.stage>X.last&&S.stage>=3)note("EHMS-DEMO-0042: "+STAGES[Math.min(S.stage,6)]);X.last=S.stage;
+ if(S.visit&&!X.hist.includes("Visit set for "+S.visit)){X.hist.push("Visit set for "+S.visit);note("Inspection visit on "+S.visit)}
+ B.render();$("bell").textContent="🔔 "+X.notif.length};
+$("lang").insertAdjacentHTML("beforebegin",'<button class="alt" onclick="mobile()">Mobile view</button><button class="alt" id="bell" onclick="bell()"></button>');
+render();
+/* Bangla: headings, menu and progress bar */
+const BN=[["Portal & Eligibility","পোর্টাল ও যোগ্যতা"],["Application Form","আবেদন ফরম"],["Application","আবেদন"],["Fee & Payment","ফি ও পরিশোধ"],["Application Desk","আবেদন ডেস্ক"],["Inspection","পরিদর্শন"],["File Note & Approval","ফাইল নোট ও অনুমোদন"],["Certificates","সনদসমূহ"],["Revenue & Reports","রাজস্ব ও প্রতিবেদন"],
+["Check your eligibility before applying","আবেদনের আগে যোগ্যতা যাচাই করুন"],["যোগ্যতা যাচাই","যোগ্যতা যাচাই"],["Government-approved establishments (sample)","সরকার অনুমোদিত প্রতিষ্ঠান (নমুনা)"],["Restaurant journey (DC Office)","রেস্তোরাঁ আবেদন (জেলা প্রশাসকের কার্যালয়)"],["Licence categories, fees and guidelines","লাইসেন্সের শ্রেণি, ফি ও নির্দেশিকা"],["Report a complaint about an establishment","প্রতিষ্ঠান সম্পর্কে অভিযোগ জানান"],["Help: frequently asked questions","সহায়তা: সচরাচর জিজ্ঞাসা"],["AI assistant and virtual reality view (concept)","এআই সহকারী ও ভার্চুয়াল রিয়েলিটি (ধারণা)"],
+["My dashboard","আমার ড্যাশবোর্ড"],["My profile","আমার প্রোফাইল"],["Other services: NOC, renewal, duplicate, name change, star or class","অন্যান্য সেবা: অনাপত্তিপত্র, নবায়ন, প্রতিলিপি, নাম পরিবর্তন, তারকা বা শ্রেণি"],["Organisation and ownership","প্রতিষ্ঠান ও মালিকানা"],["Establishment details","প্রতিষ্ঠানের তথ্য"],["Verification with government systems","সরকারি সিস্টেমে যাচাই"],["Documents (list is set by the admin form template)","প্রয়োজনীয় কাগজপত্র"],
+["Fee invoice INV-DEMO-0042","ফি চালানপত্র INV-DEMO-0042"],["Payment tracking","পরিশোধের অবস্থা"],
+["Applications pending","অপেক্ষমাণ আবেদন"],["Document to request if returning","ফেরত দিলে যে কাগজ চাওয়া হবে"],["Review EHMS-DEMO-0042","আবেদন পর্যালোচনা EHMS-DEMO-0042"],["Service requests (NOC, renewal and others)","সেবার আবেদন (অনাপত্তিপত্র, নবায়ন ও অন্যান্য)"],["Form template by licence type","লাইসেন্সের ধরন অনুযায়ী ফরম"],["Role-based access (proposed)","ভূমিকা অনুযায়ী প্রবেশাধিকার (প্রস্তাবিত)"],["Complaint management","অভিযোগ ব্যবস্থাপনা"],["Maintain FAQs","সচরাচর জিজ্ঞাসা ব্যবস্থাপনা"],
+["Application under inspection: EHMS-DEMO-0042","পরিদর্শনাধীন আবেদন: EHMS-DEMO-0042"],["Visit plan: Hotel inspection form","পরিদর্শন পরিকল্পনা: হোটেল"],["Visit plan: Motel inspection form","পরিদর্শন পরিকল্পনা: মোটেল"],["Visit plan: Resort inspection form","পরিদর্শন পরিকল্পনা: রিসোর্ট"],["Schedule visit","পরিদর্শনের সময় নির্ধারণ"],["Star category assessment","তারকা শ্রেণি মূল্যায়ন"],["Site inspection report","সরেজমিন পরিদর্শন প্রতিবেদন"],
+["Final star category","চূড়ান্ত তারকা শ্রেণি"],["Approval chain","অনুমোদনের ধাপ"],["File note: EHMS-DEMO-0042","ফাইল নোট: EHMS-DEMO-0042"],
+["Sample Hotel Licence","নমুনা হোটেল লাইসেন্স"],["Documents in the applicant account","আবেদনকারীর কাগজপত্র"],["Public verification (what a QR scan would show)","জনসাধারণের যাচাই (কিউআর স্ক্যান)"],["Rate this service","সেবাটি মূল্যায়ন করুন"],["Admin: licence search","অ্যাডমিন: লাইসেন্স অনুসন্ধান"],
+["Report user level","প্রতিবেদন ব্যবহারকারীর স্তর"],["Government revenue (sample, BDT lakh)","সরকারি রাজস্ব (নমুনা, লক্ষ টাকা)"],["Feedback analysis","মতামত বিশ্লেষণ"],
+["Applicant sign in (simulated)","আবেদনকারী সাইন ইন"],["Notifications","বিজ্ঞপ্তি"],["Mobile app preview (Android and iOS)","মোবাইল অ্যাপ"]];
+const STBN=["যোগ্যতা","আবেদন","পরিশোধ ও দাখিল","ডিসি নিবন্ধন","মন্ত্রণালয় যাচাই","পরিদর্শন","লাইসেন্স প্রদান"];
+function tr(){if(!S.bn)return;$("sub").textContent="বেসামরিক বিমান পরিবহন ও পর্যটন মন্ত্রণালয়ের জন্য ধারণা · বাংলাদেশ";const m=new Map(BN),d="০১২৩৪৫৬৭৮৯";
+ document.querySelectorAll("#main h2,#main h3,#main summary b,#modal h3").forEach(e=>{const t=e.textContent.trim(),n=t.match(/^(\d)\. (.*)$/);if(n&&m.has(n[2]))e.textContent=d[n[1]]+". "+m.get(n[2]);else if(m.has(t))e.textContent=m.get(t)});
+ document.querySelectorAll("#nav button").forEach((e,i)=>{const n=e.textContent.match(/^\d\. (.*)$/);if(n&&m.has(n[1]))e.textContent=d[i+1]+". "+m.get(n[1])});
+ document.querySelectorAll("#track span").forEach((e,i)=>e.textContent=STBN[i])}
+const R2=render;render=()=>{R2();tr()};
+const L2=login;login=()=>{L2();tr()};
+const SH=show;show=(t,b)=>{SH(t,b);tr()};
+render();
+</script>
+</body>
+</html>
